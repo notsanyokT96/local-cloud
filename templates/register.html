@@ -1,0 +1,40 @@
+{{define "register.html"}}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  {{template "head" .}}
+</head>
+<body class="auth-body">
+  <button type="button" class="btn btn-sm auth-theme-btn" data-theme-toggle>Светлая</button>
+  <form class="auth-card" method="POST" action="/register">
+    <div class="brand auth-brand">LOCAL / CLOUD</div>
+    <h1 class="auth-title">{{if .FirstRun}}Первый запуск{{else}}Новый пользователь{{end}}</h1>
+    {{if .FirstRun}}
+      <p class="auth-note">Создай учётную запись, чтобы начать работу. Файлы каждого пользователя хранятся в его отдельной папке.</p>
+    {{end}}
+    {{if .Error}}<div class="alert-error">{{.Error}}</div>{{end}}
+
+    <div class="field">
+      <label for="username">Логин (латиница, кириллица, цифры, _ или -)</label>
+      <input id="username" name="username" type="text" value="{{.Username}}" pattern="[A-Za-zА-Яа-яЁё0-9_-]{3,32}" minlength="3" maxlength="32" autocomplete="username" autofocus required>
+    </div>
+
+    <div class="field">
+      <label for="password">Пароль (от 4 символов)</label>
+      <input id="password" name="password" type="password" minlength="4" autocomplete="new-password" required>
+    </div>
+
+    <div class="field">
+      <label for="confirm">Повтори пароль</label>
+      <input id="confirm" name="confirm" type="password" minlength="4" autocomplete="new-password" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Создать и войти</button>
+
+    <div class="auth-footer">
+      <span>{{if .FirstRun}}Вход в существующий или админ?{{else}}Уже есть аккаунт?{{end}}</span>
+      <a href="/login">Войти</a>
+    </div>
+  </form>
+</body>
+</html>
+{{end}}

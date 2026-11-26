@@ -1,0 +1,41 @@
+{{define "gdrive_modal"}}
+<div class="modal-backdrop" id="gdriveModal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="gdriveModalTitle">
+    <div class="modal-head">
+      <h2 id="gdriveModalTitle">Привязка Google-аккаунта</h2>
+      <button type="button" class="btn btn-sm" id="gdriveCloseBtn">Закрыть</button>
+    </div>
+
+    <div class="jwt-meta" id="gdriveMetaBox">
+      <div><span>oauth:</span> <code id="gdriveCfgVal">{{if .GDriveConfigured}}credentials.json найден{{else}}не настроен{{end}}</code></div>
+      <div><span>статус:</span> <code id="gdriveConnVal">{{if .GDriveConnected}}подключён{{else}}не привязан{{end}}</code></div>
+      <div><span>аккаунт:</span> <code id="gdriveEmailVal">{{if .GDriveEmail}}{{.GDriveEmail}}{{else}}—{{end}}</code></div>
+      <div><span>диск:</span> <code id="gdriveQuotaVal">—</code></div>
+    </div>
+
+    {{if not .GDriveConfigured}}
+      <div class="alert-error">
+        Не найден файл <code>{{.GDriveCredsPath}}</code>. Скачай OAuth 2.0 Client JSON из Google Cloud Console и положи его рядом с <code>main.go</code> (Redirect URI: <code>{{.GDriveRedirectURI}}</code>), затем обнови страницу.
+      </div>
+    {{end}}
+
+    <div class="jwt-actions">
+      {{if .GDriveConfigured}}
+        <a class="btn btn-primary btn-sm" href="/google/connect">{{if .GDriveConnected}}Переподключить Google{{else}}Привязать Google-аккаунт{{end}}</a>
+      {{end}}
+      {{if .GDriveConnected}}
+        <a class="btn btn-sm" href="/?source=gdrive">Открыть Google Диск</a>
+        <form method="POST" action="/google/disconnect" style="display:inline;">
+          <button type="submit" class="btn btn-sm btn-danger">Отвязать</button>
+        </form>
+      {{end}}
+      <span class="jwt-status" id="gdriveStatusMsg"></span>
+    </div>
+
+    <div class="jwt-curl-box">
+      <div class="jwt-label">Redirect URI для Google Cloud Console</div>
+      <code>{{.GDriveRedirectURI}}</code>
+    </div>
+  </div>
+</div>
+{{end}}

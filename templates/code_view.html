@@ -1,0 +1,3 @@
+{{define "code_view"}}<div class="code-view"><table class="code-table"><tbody>
+{{range .Lines}}<tr><td class="code-ln" data-ln="{{.Number}}">{{.Number}}</td><td class="code-line-text">{{- if not .Tokens}} {{else}}{{range .Tokens}}{{if .Kind}}<span class="tok-{{.Kind}}">{{.Text}}</span>{{else}}{{.Text}}{{end}}{{end}}{{end -}}</td></tr>
+{{end}}</tbody></table></div>{{end}}

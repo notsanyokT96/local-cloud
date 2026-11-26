@@ -1,0 +1,20 @@
+{{define "editor_view"}}
+<section id="editorPane" class="editor-pane{{if not .StartEdit}} hidden{{end}}">
+  <form id="editorForm" method="POST" action="/save">
+    <input type="hidden" name="source" value="{{.Source}}">
+    <input type="hidden" name="path" value="{{.RelPath}}">
+    <div class="editor-bar">
+      <div class="editor-actions">
+        <button type="submit" class="btn btn-primary btn-sm" id="editorSaveBtn">Сохранить</button>
+        <button type="button" class="btn btn-sm" id="editorCancelBtn">Просмотр</button>
+        <span class="jwt-status" id="editorStatus"></span>
+      </div>
+      <div class="editor-meta">
+        <span id="editorStats"></span>
+        <span>Ctrl+S — сохранить</span>
+      </div>
+    </div>
+    <textarea id="editorTextarea" name="content" class="editor-textarea" spellcheck="false">{{.RawText}}</textarea>
+  </form>
+</section>
+{{end}}

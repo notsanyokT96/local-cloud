@@ -1,0 +1,91 @@
+{{define "viewer.html"}}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  {{template "head" .}}
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a href="{{if .IsGDrive}}/?source=gdrive{{else}}/{{end}}" class="brand">LOCAL / CLOUD</a>
+      <span class="meta-count" id="viewerMeta" data-format="{{.DocFormat}}" data-extra="{{.MetaExtra}}">{{if .IsGDrive}}GDRIVE &middot; {{end}}{{.DocFormat}}{{if .MetaExtra}} &middot; {{.MetaExtra}}{{end}} &middot; {{.SizeHuman}} &middot; {{.ModTime}}</span>
+    </div>
+
+    <div class="user-group">
+      {{if .IsAdmin}}
+        <span class="role-badge role-admin">ADMIN</span>
+      {{end}}
+      <span class="user-badge">{{.Username}}</span>
+      <button type="button" class="btn btn-sm" data-theme-toggle>Светлая</button>
+      {{if and (or .IsCode (eq .ViewKind "text")) (not .Error)}}
+        <button type="button" class="btn btn-sm" id="copyCodeBtn">Копировать</button>
+      {{end}}
+      {{if and .CanEdit (not .Error)}}
+        <button type="button" class="btn btn-sm" id="toggleEditBtn">{{if .StartEdit}}Просмотр{{else}}Редактировать{{end}}</button>
+      {{end}}
+      {{if .CanConvert}}
+        <button type="button" class="btn btn-sm" id="viewerConvertBtn" data-path="{{.RelPath}}" data-name="{{.FileName}}" data-targets="{{.ConvertTargets}}">Конверт.</button>
+      {{end}}
+      <a class="btn btn-sm btn-primary" href="/download?source={{.Source}}&path={{.RelPath}}">Скачать</a>      <a class="btn btn-sm" href="{{.BackURL}}">Назад</a>
+    </div>
+  </div>
+</header>
+
+<main class="container {{if .IsWide}}viewer-wide{{else}}viewer-container{{end}}">
+  <div class="viewer-header">
+    <h1 class="viewer-filename">{{.FileName}}</h1>
+  </div>
+
+  {{if .Error}}
+    <div class="alert-error">
+      Не удалось открыть встроенный предпросмотр: {{.Error}}. Файл всё равно можно скачать кнопкой выше.
+    </div>
+  {{else}}
+    <article id="previewPane" class="{{if .IsWide}}doc-stage{{else}}doc-sheet{{end}}{{if .StartEdit}} hidden{{end}}">
+      {{if eq .ViewKind "doc"}}{{template "doc_blocks" .DocBlocks}}{{end}}
+      {{if eq .ViewKind "sheets"}}{{template "sheet_view" .SheetsData}}{{end}}
+      {{if eq .ViewKind "slides"}}{{template "slide_view" .SlidesData}}{{end}}
+      {{if eq .ViewKind "code"}}{{template "code_view" .CodeData}}{{end}}
+      {{if eq .ViewKind "text"}}{{template "text_view" .TextData}}{{end}}
+    </article>
+    {{if .CanEdit}}
+      {{template "editor_view" .}}
+    {{end}}
+  {{end}}
+</main>
+
+{{if .CanConvert}}
+<div class="modal-backdrop" id="convertModal" aria-hidden="true">
+  <div class="modal-card modal-compact" role="dialog" aria-modal="true" aria-labelledby="convertModalTitle">
+    <div class="modal-head">
+      <h2 id="convertModalTitle">Конвертация файла</h2>
+      <button type="button" class="btn btn-sm" id="convertCloseBtn">Закрыть</button>
+    </div>
+
+    <div class="convert-source" id="convertSourceName">{{.FileName}}</div>
+
+    <form id="convertForm" method="POST" action="/convert">
+      <input type="hidden" name="source" value="{{.Source}}">
+      <input type="hidden" name="path" value="{{.RelPath}}">
+      <input type="hidden" name="dir" value="{{.BackDir}}">
+      <input type="hidden" name="mode" id="convertModeInput" value="save">
+
+      <div class="field">
+        <label for="convertTargetSelect">Целевой формат</label>
+        <select id="convertTargetSelect" name="target" class="select-input select-block"></select>
+      </div>
+
+      <div class="jwt-actions">
+        <button type="submit" class="btn btn-primary btn-sm" data-convert-mode="save">Сохранить в облако</button>
+        <button type="submit" class="btn btn-sm" data-convert-mode="download">Скачать сразу</button>
+        <span class="jwt-status" id="convertStatus"></span>
+      </div>
+    </form>
+  </div>
+</div>
+{{end}}
+
+<script src="/static/viewer.js" defer></script>
+</body>
+</html>
+{{end}}

@@ -1,0 +1,253 @@
+{{define "index.html"}}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  {{template "head" .}}
+</head>
+<body data-dir="{{.CurrentDir}}" data-source="{{.Source}}">
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a href="{{if .IsGDrive}}/?source=gdrive{{else}}/{{end}}" class="brand">LOCAL / CLOUD</a>
+      <nav class="source-switch" aria-label="Хранилище">
+        <a href="/" class="source-tab{{if not .IsGDrive}} active{{end}}">Локально</a>
+        <a href="/?source=gdrive" class="source-tab{{if .IsGDrive}} active{{end}}">Google Диск{{if .GDriveConnected}}<span class="dot-online"></span>{{end}}</a>
+      </nav>
+      <span class="meta-count">{{.ScopeLabel}} &middot; {{.TotalDirs}} dir / {{.TotalFiles}} file</span>
+    </div>
+
+    <div class="user-group">
+      {{if .IsAdmin}}
+        <span class="role-badge role-admin">ADMIN</span>
+      {{end}}
+      <span class="user-badge">{{.Username}}</span>
+      <button type="button" class="btn btn-sm" id="gdriveBtn">Google{{if .GDriveConnected}} &check;{{end}}</button>
+      <button type="button" class="btn btn-sm" data-theme-toggle>Светлая</button>
+      <button type="button" class="btn btn-sm" id="jwtBtn">JWT</button>
+      <form method="POST" action="/logout" style="display:inline;">
+        <button type="submit" class="btn btn-sm">Выйти</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  {{if .GDriveError}}
+    <div class="alert-error">{{.GDriveError}}</div>
+  {{end}}
+
+  {{if and .IsGDrive (not .GDriveConnected)}}
+    <section class="connect-card">
+      <h1 class="connect-title">Подключение Google Диска</h1>
+      {{if .GDriveConfigured}}
+        <p class="connect-desc">Файл <code>{{.GDriveCredsPath}}</code> обнаружен. Нажми кнопку ниже, чтобы привязать свой Google-аккаунт по OAuth 2.0 и работать с файлами Google Диска прямо в этом интерфейсе.</p>
+        <div class="connect-actions">
+          <a class="btn btn-primary" href="/google/connect">Привязать Google-аккаунт</a>
+          <a class="btn" href="/">Вернуться к локальным файлам</a>
+        </div>
+      {{else}}
+        <p class="connect-desc">Чтобы привязать Google-аккаунт, положи файл <code>{{.GDriveCredsPath}}</code> (OAuth 2.0 Client JSON из Google Cloud Console) рядом с <code>main.go</code> и пропиши в Authorized redirect URIs:</p>
+        <div class="convert-source">{{.GDriveRedirectURI}}</div>
+        <div class="connect-actions">
+          <button type="button" class="btn btn-primary" id="reloadPageBtn">Проверить снова</button>
+          <a class="btn" href="/">Локальные файлы</a>
+        </div>
+      {{end}}
+    </section>
+  {{else}}
+  <div class="toolbar">
+    <nav class="breadcrumbs" aria-label="Путь">
+      <a href="{{if .IsGDrive}}/?source=gdrive{{else}}/{{end}}">{{if .IsGDrive}}Google Диск{{else}}/{{end}}</a>
+      {{range .Breadcrumbs}}
+        <span class="sep">/</span>
+        <a href="/?source={{$.Source}}&dir={{.Dir}}">{{.Name}}</a>      {{end}}
+      {{if .SearchQuery}}
+        <span class="sep">/</span>
+        <span class="search-tag">Поиск: {{.SearchQuery}}</span>
+      {{end}}
+    </nav>
+
+    <div class="tools-right">
+      {{if .IsGDrive}}
+        <form class="mkdir-form" method="GET" action="/">
+          <input type="hidden" name="source" value="gdrive">
+          <input type="text" name="q" value="{{.SearchQuery}}" placeholder="Поиск по Диску">
+          <button type="submit" class="btn">Найти</button>
+        </form>
+      {{end}}
+
+      <select id="autoConvertSelect" class="select-input" title="Автоконвертация при загрузке">
+        <option value="">Автоконвертация: выкл</option>
+        <option value="doc:docx">Документы &rarr; DOCX</option>
+        <option value="doc:odt">Документы &rarr; ODT</option>
+        <option value="doc:txt">Документы &rarr; TXT</option>
+        <option value="doc:html">Документы &rarr; HTML</option>
+        <option value="sheet:xlsx">Таблицы &rarr; XLSX</option>
+        <option value="sheet:ods">Таблицы &rarr; ODS</option>
+        <option value="sheet:csv">Таблицы &rarr; CSV</option>
+        <option value="sheet:json">Таблицы &rarr; JSON</option>
+        <option value="img:png">Картинки &rarr; PNG</option>
+        <option value="img:jpg">Картинки &rarr; JPG</option>
+      </select>
+
+      <input type="file" id="fileInput" multiple style="display:none">
+      <button type="button" class="btn btn-primary" id="pickBtn">Загрузить</button>
+
+      <form class="mkdir-form" method="POST" action="/mkdir">
+        <input type="hidden" name="source" value="{{.Source}}">
+        <input type="hidden" name="dir" value="{{.CurrentDir}}">
+        <input type="text" name="name" placeholder="Новая папка" required>
+        <button type="submit" class="btn">Создать</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-head">
+      <span id="progressText">Загрузка...</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Имя</th>
+          <th>Размер</th>
+          <th class="col-date">Изменён</th>
+          <th style="text-align:right;">Действия</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{if .HasParent}}
+        <tr>
+          <td colspan="4">
+            <div class="name-wrap">
+              <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6.5 4L3 7.5L6.5 11"/><path d="M3.5 7.5H13"/></svg>
+              <a class="name-link" href="{{if .IsGDrive}}{{if .ParentDir}}/?source=gdrive&dir={{.ParentDir}}{{else}}/?source=gdrive{{end}}{{else}}/?dir={{.ParentDir}}{{end}}">..</a>
+            </div>
+          </td>
+        </tr>
+        {{end}}
+
+        {{if not .Entries}}
+        <tr>
+          <td colspan="4" class="empty">Папка пуста — перетащи файлы в окно или нажми «Загрузить».</td>
+        </tr>
+        {{end}}
+
+        {{range .Entries}}
+        <tr>
+          <td>
+            <div class="name-wrap">
+              {{if .IsDir}}
+                <svg class="icon icon-dir" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.75 3.75A1 1 0 0 1 2.75 2.75H6.2L7.7 4.25H13.25A1 1 0 0 1 14.25 5.25V12.25A1 1 0 0 1 13.25 13.25H2.75A1 1 0 0 1 1.75 12.25V3.75Z"/></svg>
+                <a class="name-link" href="/?source={{$.Source}}&dir={{.RelPath}}">{{.Name}}</a>
+              {{else}}
+                <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.25 2.25H9.5L12.75 5.5V13.75H3.25V2.25Z"/><path d="M9.25 2.25V5.75H12.75"/></svg>
+                <a class="name-link" href="/download?source={{$.Source}}&path={{.RelPath}}&inline=1" target="_blank" rel="noopener">{{.Name}}</a>
+                {{if .Badge}}<span class="file-badge">{{.Badge}}</span>{{end}}
+              {{end}}
+            </div>
+          </td>
+          <td class="mono">{{.SizeHuman}}</td>
+          <td class="mono col-date">{{.ModTime}}</td>
+          <td>
+            <div class="actions">
+              {{if not .IsDir}}
+                <a class="btn btn-sm" href="/download?source={{$.Source}}&path={{.RelPath}}&inline=1" target="_blank" rel="noopener">Открыть</a>
+                {{if .CanEdit}}
+                  <a class="btn btn-sm" href="/preview?source={{$.Source}}&path={{.RelPath}}&edit=1" target="_blank" rel="noopener">Ред.</a>
+                {{end}}
+                {{if .CanConvert}}
+                  <button type="button" class="btn btn-sm convert-btn" data-path="{{.RelPath}}" data-name="{{.Name}}" data-targets="{{.ConvertTargets}}">Конверт.</button>
+                {{end}}
+                <a class="btn btn-sm" href="/download?source={{$.Source}}&path={{.RelPath}}">Скачать</a>
+              {{end}}
+              <form class="delete-form" method="POST" action="/delete" data-name="{{.Name}}" data-trash="{{if $.IsGDrive}}1{{end}}" style="display:inline;">
+                <input type="hidden" name="source" value="{{$.Source}}">
+                <input type="hidden" name="path" value="{{.RelPath}}">
+                <input type="hidden" name="dir" value="{{$.CurrentDir}}">
+                <button type="submit" class="btn btn-sm btn-danger">{{if $.IsGDrive}}В корзину{{else}}Удалить{{end}}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+</main>
+
+<div class="drop-overlay" id="dropOverlay">
+  <div class="drop-frame">Отпусти файлы, чтобы загрузить в текущую папку</div>
+</div>
+
+<div class="modal-backdrop" id="convertModal" aria-hidden="true">
+  <div class="modal-card modal-compact" role="dialog" aria-modal="true" aria-labelledby="convertModalTitle">
+    <div class="modal-head">
+      <h2 id="convertModalTitle">Конвертация файла</h2>
+      <button type="button" class="btn btn-sm" id="convertCloseBtn">Закрыть</button>
+    </div>
+
+    <div class="convert-source" id="convertSourceName"></div>
+
+    <form id="convertForm" method="POST" action="/convert">
+      <input type="hidden" name="source" value="{{.Source}}">
+      <input type="hidden" name="path" id="convertPathInput" value="">
+      <input type="hidden" name="dir" value="{{.CurrentDir}}">
+      <input type="hidden" name="mode" id="convertModeInput" value="save">
+
+      <div class="field">
+        <label for="convertTargetSelect">Целевой формат</label>
+        <select id="convertTargetSelect" name="target" class="select-input select-block"></select>
+      </div>
+
+      <div class="jwt-actions">
+        <button type="submit" class="btn btn-primary btn-sm" data-convert-mode="save">Сохранить в облако</button>
+        <button type="submit" class="btn btn-sm" data-convert-mode="download">Скачать сразу</button>
+        <span class="jwt-status" id="convertStatus"></span>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{template "gdrive_modal" .}}
+
+<div class="modal-backdrop" id="jwtModal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="jwtModalTitle">
+    <div class="modal-head">
+      <h2 id="jwtModalTitle">JWT-токен пользователя</h2>
+      <button type="button" class="btn btn-sm" id="jwtCloseBtn">Закрыть</button>
+    </div>
+
+    <div class="jwt-meta">
+      <div><span>sub:</span> <code>{{.Username}}</code></div>
+      <div><span>role:</span> <code>{{.Role}}</code></div>
+      <div><span>alg:</span> <code>HS256</code></div>
+      <div><span>jti:</span> <code id="jwtJti">{{.JWTID}}</code></div>
+      <div><span>exp:</span> <code id="jwtExp">{{.JWTExpires}}</code></div>
+    </div>
+
+    <label class="jwt-label" for="jwtTokenBox">Активный токен (Cookie + Authorization: Bearer)</label>
+    <textarea id="jwtTokenBox" class="jwt-textarea" rows="4" readonly>{{.JWTToken}}</textarea>
+
+    <div class="jwt-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="jwtCopyBtn">Скопировать токен</button>
+      <button type="button" class="btn btn-sm" id="jwtRefreshBtn">Перевыпустить</button>
+      <span class="jwt-status" id="jwtStatus"></span>
+    </div>
+
+    <div class="jwt-curl-box">
+      <div class="jwt-label">Пример запроса с Bearer JWT</div>
+      <code id="jwtCurl">curl -H "Authorization: Bearer {{.JWTToken}}" http://10.0.1.111:8080/api/me</code>
+    </div>
+  </div>
+</div>
+
+<script src="/static/index.js" defer></script>
+</body>
+</html>
+{{end}}

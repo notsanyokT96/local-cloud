@@ -1,0 +1,19 @@
+{{define "slide_view"}}
+{{- if not .Slides -}}
+<p class="doc-empty-notice">В презентации не найдено слайдов.</p>
+{{- else -}}
+<div class="slides-deck">
+{{range .Slides}}
+<section class="slide-card">
+  <div class="slide-badge">{{.Badge}}</div>
+  {{- if not .Blocks -}}
+  <p class="doc-empty-notice">Пустой слайд или только векторная графика.</p>
+  {{- else -}}
+  <div class="slide-body">{{template "doc_blocks" .Blocks}}</div>
+  {{- end -}}
+</section>
+{{end}}
+{{- if .TruncNote}}<p class="sheet-trunc-note">{{.TruncNote}}</p>{{end -}}
+</div>
+{{- end -}}
+{{end}}

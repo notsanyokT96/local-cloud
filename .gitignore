@@ -1,0 +1,9 @@
+credentials.json
+client_secret_*.json
+gdrive_tokens/
+.jwt_secret
+users.json
+storage/
+*.exe
+*.part
+*.tmp

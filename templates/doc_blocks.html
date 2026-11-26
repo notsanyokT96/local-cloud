@@ -1,0 +1,41 @@
+{{define "doc_span"}}
+{{- if .Break}}<br>
+{{- else if .Tab}}&emsp;
+{{- else if .PageBreak}}<hr class="doc-pagebreak">
+{{- else if .ImageSrc}}<img class="doc-img" src="{{.ImageSrc}}" alt="">
+{{- else if .Code}}<code class="doc-inline-code">{{.Text}}</code>
+{{- else if or .Bold .Italic .Underline .Strike .Link}}<span class="{{if .Bold}}fmt-b {{end}}{{if .Italic}}fmt-i {{end}}{{if .Underline}}fmt-u {{end}}{{if .Strike}}fmt-s {{end}}{{if .Link}}doc-link{{end}}">{{.Text}}</span>
+{{- else}}{{.Text}}
+{{- end -}}
+{{end}}
+
+{{define "doc_blocks"}}
+{{range .}}
+{{- if eq .Kind "blank"}}<p class="doc-blank">&nbsp;</p>
+{{else if eq .Kind "hr"}}<hr class="doc-pagebreak">
+{{else if eq .Kind "empty"}}<p class="doc-empty-notice">{{.EmptyText}}</p>
+{{else if eq .Kind "img"}}<img class="doc-img" src="{{.ImageSrc}}" alt="">
+{{else if eq .Kind "code"}}<pre class="doc-code"><code>{{.CodeText}}</code></pre>
+{{else if eq .Kind "quote"}}<blockquote class="doc-quote">{{range .Spans}}{{template "doc_span" .}}{{end}}</blockquote>
+{{else if eq .Kind "h1"}}<h1{{if .Align}} class="doc-align-{{.Align}}"{{end}}>{{range .Spans}}{{template "doc_span" .}}{{end}}</h1>
+{{else if eq .Kind "h2"}}<h2{{if .Align}} class="doc-align-{{.Align}}"{{end}}>{{range .Spans}}{{template "doc_span" .}}{{end}}</h2>
+{{else if eq .Kind "h3"}}<h3{{if .Align}} class="doc-align-{{.Align}}"{{end}}>{{range .Spans}}{{template "doc_span" .}}{{end}}</h3>
+{{else if eq .Kind "h4"}}<h4{{if .Align}} class="doc-align-{{.Align}}"{{end}}>{{range .Spans}}{{template "doc_span" .}}{{end}}</h4>
+{{else if eq .Kind "h5"}}<h5{{if .Align}} class="doc-align-{{.Align}}"{{end}}>{{range .Spans}}{{template "doc_span" .}}{{end}}</h5>
+{{else if eq .Kind "h6"}}<h6{{if .Align}} class="doc-align-{{.Align}}"{{end}}>{{range .Spans}}{{template "doc_span" .}}{{end}}</h6>
+{{else if eq .Kind "slide-title"}}<h2 class="slide-title">{{range .Spans}}{{template "doc_span" .}}{{end}}</h2>
+{{else if eq .Kind "slide-subtitle"}}<p class="slide-subtitle">{{range .Spans}}{{template "doc_span" .}}{{end}}</p>
+{{else if eq .Kind "list-item"}}<p class="doc-list-item{{if .Align}} doc-align-{{.Align}}{{end}}">{{range .Spans}}{{template "doc_span" .}}{{end}}</p>
+{{else if eq .Kind "ul"}}<ul class="doc-list">
+{{range .ListItems}}<li>{{template "doc_blocks" .}}</li>
+{{end}}</ul>
+{{else if eq .Kind "ol"}}<ol class="doc-list">
+{{range .ListItems}}<li>{{template "doc_blocks" .}}</li>
+{{end}}</ol>
+{{else if eq .Kind "table"}}<div class="doc-table-wrap"><table class="doc-table"><tbody>
+{{range .TableRows}}<tr>{{range .Cells}}{{if .IsHead}}<th{{if gt .ColSpan 1}} colspan="{{.ColSpan}}"{{end}}{{if gt .RowSpan 1}} rowspan="{{.RowSpan}}"{{end}}>{{template "doc_blocks" .Blocks}}</th>{{else}}<td{{if gt .ColSpan 1}} colspan="{{.ColSpan}}"{{end}}{{if gt .RowSpan 1}} rowspan="{{.RowSpan}}"{{end}}>{{template "doc_blocks" .Blocks}}</td>{{end}}{{end}}</tr>
+{{end}}</tbody></table></div>
+{{else}}<p{{if .Align}} class="doc-align-{{.Align}}"{{end}}>{{range .Spans}}{{template "doc_span" .}}{{end}}</p>
+{{end -}}
+{{end}}
+{{end}}

@@ -1,0 +1,21 @@
+{{define "text_editor"}}
+<section class="editor-shell{{if not .StartInEdit}} is-hidden{{end}}" id="textEditorWrap" data-view-kind="{{.ViewKind}}">
+  <form id="textEditForm" method="POST" action="/edit">
+    <input type="hidden" name="path" value="{{.RelPath}}">
+    <div class="editor-bar">
+      <div class="editor-meta">
+        <span id="editorStats"></span>
+        <span class="editor-status" id="editorStatus">Готов к редактированию</span>
+      </div>
+      <div class="editor-actions">
+        <span class="editor-hotkey">Ctrl+S</span>
+        {{if ne .ViewKind "text"}}
+          <button type="button" class="btn btn-sm" id="cancelEditBtn">Просмотр</button>
+        {{end}}
+        <button type="submit" class="btn btn-sm btn-primary" id="saveTextBtn">Сохранить</button>
+      </div>
+    </div>
+    <textarea id="textEditorArea" name="content" class="text-editor-area" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">{{.EditContent}}</textarea>
+  </form>
+</section>
+{{end}}

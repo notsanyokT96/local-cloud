@@ -1,0 +1,33 @@
+{{define "login.html"}}<!DOCTYPE html>
+<html lang="ru">
+<head>
+  {{template "head" .}}
+</head>
+<body class="auth-body">
+  <button type="button" class="btn btn-sm auth-theme-btn" data-theme-toggle>Светлая</button>
+  <form class="auth-card" method="POST" action="/login">
+    <div class="brand auth-brand">LOCAL / CLOUD</div>
+    <h1 class="auth-title">Вход</h1>
+    {{if .Error}}<div class="alert-error">{{.Error}}</div>{{end}}
+    <input type="hidden" name="next" value="{{.Next}}">
+
+    <div class="field">
+      <label for="username">Логин</label>
+      <input id="username" name="username" type="text" value="{{.Username}}" autocomplete="username" autofocus required>
+    </div>
+
+    <div class="field">
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Войти</button>
+
+    <div class="auth-footer">
+      <span>Нет аккаунта?</span>
+      <a href="/register">Создать пользователя</a>
+    </div>
+  </form>
+</body>
+</html>
+{{end}}
